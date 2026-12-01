@@ -2,6 +2,7 @@
     --trees-body-bg: lightgray;
     --trees-card-bg: silver;
     --trees-map-bg: #F0DBDB;
+    --trees-map-width: 70vw;
     --trees-table-bg: #FFF;
     --trees-shadow-color: #000;
     --trees-text-color: black;
@@ -122,10 +123,53 @@ a:not([class*="btn"]):hover {
     box-shadow: 4px 4px 14px var(--trees-shadow-color); 
 }
 
+/* Selected tree: neutral white/dark double halo + gentle scale pulse (preserves flower colors) */
+.SELECTED_TREE_ICON {
+    filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px #fff);
+}
+
+#CARDINFO .card-body > .row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+#CARDINFO .card-body > .row > .col-6 img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+}
+
+#CARDINFO .card-body > .row table {
+    width: 85%;
+    margin: 0 auto;
+    table-layout: fixed;
+}
+
+#CARDINFO .card-body > .row table td:first-child {
+    width: 45%;
+}
+
+#CARDINFO .card-body > .row table td {
+    padding-left: 14px;
+    padding-right: 18px;
+}
+
 #MAPINFO {
-    width: 70vw;
+    width: var(--trees-map-width);
     height: 640px;
     background-color: var(--trees-map-bg) !important;
+}
+
+#MAP_SLIDER,
+#STATINFO {
+    width: var(--trees-map-width);
+    max-width: none;
+    padding-left: 0;
+    padding-right: 0;
 }
 
 #IMAGE_MODAL .modal-content {
@@ -166,6 +210,26 @@ td.keycol:hover {
     color: black;
 }
 
+/* Fix Leaflet Control Geocoder text visibility in Bootstrap dark mode */
+.leaflet-control-geocoder-form input {
+    color: #000000 !important;
+    background-color: #ffffff !important;
+}
+
+.leaflet-control-geocoder-form input::placeholder {
+    color: #6c757d !important;
+}
+
+.leaflet-control-geocoder-alternatives li a {
+    color: #000000 !important;
+}
+
+.leaflet-control-geocoder-alternatives li a:hover,
+.leaflet-control-geocoder-selected {
+    background-color: #e9ecef !important;
+    color: #000000 !important;
+}
+
 .TREE_CUBE_WRAP { display: flex; justify-content: center; padding: 24px 0 40px; }
 #TREE_CUBE { width: min(640px, 80vw, 90vh); height: auto; aspect-ratio: 4 / 3; margin: 0; overflow: visible; }
 #TREE_CUBE .swiper-slide { border-radius: 8px; overflow: hidden; background: #000; }
@@ -173,3 +237,26 @@ td.keycol:hover {
 #TREE_CUBE .TREE_CUBE_CAPTION { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 8px; text-align: center;
                                     color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.75)); pointer-events: none; }
 #TREE_CUBE .swiper-pagination { bottom: -28px; }
+
+/* Tree Tour */
+.TOUR_PANEL { background: #fff; color: #000; padding: 8px 10px; border-radius: 8px; box-shadow: 0 1px 6px rgba(0,0,0,.5); max-width: 220px; }
+.TOUR_PIN { width: 28px; height: 28px; border-radius: 50%; background: #2e7d32; color: #fff; font: 600 13px/28px sans-serif;
+            text-align: center; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.6); }
+.TOUR_PIN.TOUR_END { background: #b71c1c; }
+.TOUR_POPUP .leaflet-popup-content-wrapper { background: #fff; color: #000; }
+.TOUR_POPUP a { color: #0d6efd !important; }
+.TOUR_IMG { width: 100%; max-height: 160px; object-fit: cover; border-radius: 6px; }
+.TOUR_PIN.TOUR_ACTIVE { background: #ff8f00; transform: scale(1.4); box-shadow: 0 0 0 4px rgba(255,143,0,.45), 0 1px 6px rgba(0,0,0,.7); }
+.TOUR_BODY table, .TOUR_BODY td { background: transparent; color: #000; }
+.TOUR_WALKER { font-size: 26px; line-height: 30px; text-align: center; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
+.TOUR_BTNS { display: flex; gap: 4px; }
+.TOUR_BTNS .btn { flex: 1 1 0; line-height: 1.2; }
+.TOUR_PICKING .leaflet-marker-icon { pointer-events: none !important; }
+.TOUR_SWIPER { position: relative; width: 100%; height: 160px; border-radius: 6px; overflow: hidden; background: #000;
+               --swiper-navigation-size: 18px; --swiper-theme-color: #fff; }
+.TOUR_SWIPER img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.TOUR_SWIPER .TOUR_SLIDE_CAP { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 6px 16px; font-size: 12px; color: #fff;
+                               text-align: center; background: linear-gradient(transparent, rgba(0,0,0,.75)); pointer-events: none; }
+.TOUR_SWIPER .swiper-pagination { bottom: 2px; }
+.TOUR_SWIPER .swiper-pagination-bullet { background: #fff; opacity: .6; }
+.TOUR_SWIPER .swiper-pagination-bullet-active { opacity: 1; }

@@ -29,7 +29,7 @@ const TREE_MAX_COUNT   = 750;
 
 const MAX_RADIUS       = 12;
 
-const WARD_COLOR       = '#BDB5D5';   // fill shade
+const WARD_COLOR        = '#BDB5D5';   // fill shade
 const WARD_BORDER_COLOR = '#4B2E83';  // darker purple boundary line
 const WARD_FILL_OPACITY = 0.1;        // 0 = no shading, higher = more opaque
 
@@ -113,6 +113,9 @@ const [ H_NAME, H_FAMILY, H_GENUS, H_SPECIES, H_AUTH, H_BLOOM, H_PART, H_GROW, H
 
 const BOTANICAL_PARTS = { 'Family': 'family', 'Sub Family': 'family', 'Genus': 'genus',
                           'Species': 'species', 'Authority': 'authority' };
+
+const icon_html_cache = {};
+let reverse_geocode_timer = null;
 
 
 function capitalize_word(s) {
@@ -800,9 +803,16 @@ function create_osm_map(module, c_lat, c_long, zoom, min_zoom) {
 }
 
 function get_icon_html(shade, color) {
-    const s = (shade === 'dark') ? 1 : 0;
-    const html = get_template_data('icon-template', { L: window.leaf_color[color][s], B: window.bark_color });
-    return `data:image/svg+xml;base64,${btoa(html)}`;
+    const key = `${shade}_${color}`;
+    if (icon_html_cache[key] === undefined) {
+        const s = (shade === 'dark') ? 1 : 0;
+        const svg = get_template_data('icon-template', {
+            L: window.leaf_color[color][s],
+            B: window.bark_color
+        }).trim();
+        icon_html_cache[key] = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+    return icon_html_cache[key];
 }
 
 function get_marker_icon_args(tree_id, selected, blooming) {
@@ -837,19 +847,24 @@ function create_icons(tree_intro_data) {
     window.tree_icon_dict = {};
     for (const shade of tree_info['shade']) {
         window.tree_icon_dict[shade] = {};
+        const is_selected = (shade === 'dark');
         for (const color of color_list) {
-            const opt = { iconSize: MAP_ICON_SIZE, iconAnchor: MAP_ANCHOR_POS, iconUrl: get_icon_html(shade, color) };
+            const opt = {
+                iconSize: is_selected ? BIG_ICON_SIZE : MAP_ICON_SIZE,
+                iconAnchor: is_selected ? BIG_ANCHOR_POS : MAP_ANCHOR_POS,
+                className: is_selected ? 'SELECTED_TREE_ICON' : '',
+                iconUrl: get_icon_html('light', color)
+            };
             window.tree_icon_dict[shade][color] = L.icon(opt);
         }
     }
 }
 
 function set_marker_icon(marker) {
-    const [ shade, color ] = get_marker_icon_args(marker.tree_id, marker.tree_id === window.chosen_tree_id, marker.blooming);
-    const icon = window.tree_icon_dict['light'][color];
-    const [size, pos] = (shade === 'dark') ? [BIG_ICON_SIZE, BIG_ANCHOR_POS] : [MAP_ICON_SIZE, MAP_ANCHOR_POS];
-    L.setOptions(icon, { iconSize: size, iconAnchor: pos });
-    marker.setIcon(icon);
+    const is_selected = (marker.tree_id === window.chosen_tree_id && window.area_type !== 'trees');
+    const [ shade, color ] = get_marker_icon_args(marker.tree_id, is_selected, marker.blooming);
+    marker.setIcon(window.tree_icon_dict[shade][color]);
+    marker.setZIndexOffset(is_selected ? 1000 : 0);
 }
 
 async function set_removed_data() {
@@ -1030,8 +1045,98 @@ function get_area_center() {
 }
 
 function handle_geocoder_mark(ev) {
-    draw_map_on_move(ev);
-    add_history('maps', { 'type' : window.area_type, 'id' : window.map_area_id });
+    const osm_map = window.map_osm_map;
+    const geocode = ev.geocode || (ev.results && ev.results[0]);
+    const center = (geocode && geocode.center) || osm_map.getCenter();
+    const zoom = Math.max(osm_map.getZoom(), AREA_MIN_ZOOM);
+
+    if (geocode && geocode.name) {
+        const short_name = geocode.name.split(',').slice(0, 3).join(',');
+        window.map_area_name = short_name;
+        window.map_area_id = short_name;
+    }
+
+    window.map_area_click = true;
+    osm_map.setView(center, zoom, { animate: false });
+    setTimeout(() => {
+        window.map_area_click = false;
+        show_area_map(window.map_area_name, window.map_area_id, window.chosen_tree_id, center.lat, center.lng);
+        add_history('maps', { 'type' : window.area_type, 'id' : window.map_area_id });
+    }, 50);
+}
+
+function point_in_ring(lat, lng, ring) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const yi = +ring.at(i).at(0), xi = +ring.at(i).at(1);
+        const yj = +ring.at(j).at(0), xj = +ring.at(j).at(1);
+        const intersect = ((yi > lat) !== (yj > lat)) &&
+                          (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi);
+        if (intersect) inside = !inside;
+    }
+    return inside;
+}
+
+function find_ward_at_center(lat, lng) {
+    const wards_data = window.area_data && window.area_data['wards'];
+    if (!wards_data || !wards_data['wardarea']) return null;
+
+    for (const [aid, polygons] of Object.entries(wards_data['wardarea'])) {
+        for (const p_list of polygons) {
+            const ring = p_list && p_list.at(0);
+            if (ring && point_in_ring(lat, lng, ring)) {
+                const info = wards_data['wardinfo'].find(w => w.AID.toString() === aid);
+                return info ? { aid: info.AID, name: info.AN } : null;
+            }
+        }
+    }
+    return null;
+}
+
+function update_location_on_pan(latlong) {
+    if (window.area_type === 'trees') return;
+
+    // 1. In wards mode, match local BBMP ward polygons first
+    if (window.area_type === 'wards') {
+        const ward = find_ward_at_center(latlong.lat, latlong.lng);
+        if (ward) {
+            window.map_area_id = ward.aid;
+            window.map_area_name = ward.name;
+            return;
+        }
+    }
+
+    // 2. In parks mode (or outside ward polygons), reverse-geocode via Nominatim
+    clearTimeout(reverse_geocode_timer);
+    reverse_geocode_timer = setTimeout(() => {
+        const osm_map = window.map_osm_map;
+        if (!osm_map) return;
+
+        const geocoder = window.geocoder_nominatim || get_geocoder_nominatim();
+        const scale = osm_map.options.crs.scale(osm_map.getZoom());
+
+        geocoder.reverse(latlong, scale, (results) => {
+            if (!results || results.length === 0) return;
+
+            const top = results.at(0);
+            const addr = (top.properties && top.properties.address) || {};
+            const first_segment = top.name ? top.name.split(',').at(0).trim() : '';
+            const short_name = addr.park || addr.leisure || addr.neighbourhood || addr.suburb || addr.road || first_segment;
+
+            if (!short_name) return;
+
+            window.map_area_name = short_name;
+            window.map_area_id = '';
+
+            const current_html = d3.select('#TITLE_HEADER').html();
+            const count_match = current_html.match(/\(<font class="NUM_COLOR">.*<\/font>\)/);
+            const suffix = count_match ? ` ${count_match.at(0)}` : '';
+
+            if (window.map_type === 'basic') {
+                d3.select('#TITLE_HEADER').html(`${short_name}${suffix}`);
+            }
+        });
+    }, 600);
 }
 
 async function fetch_area_data() {
@@ -1287,6 +1392,10 @@ function draw_area_map(n_name, a_name, aid, tid, c_lat, c_long) {
     }
 
     if (area === 'wards') {
+        if (window.ward_boundary) {
+            window.map_osm_layer.removeLayer(window.ward_boundary);
+            window.ward_boundary = null;
+        }
         const polygon_list = [];
         for (const p_list of window.area_data['wards']['wardarea'][aid.toString()]) {
             const new_l_list = [];
@@ -1352,6 +1461,7 @@ function draw_map_on_move(ev) {
     const osm_map = window.map_osm_map;
     const latlong = osm_map.getCenter();
     window.map_area_move = true;
+    update_location_on_pan(latlong);
     setTimeout(() => {
         show_area_map(window.map_area_name, window.map_area_id, window.chosen_tree_id, latlong.lat, latlong.lng);
         window.map_area_move = false;
