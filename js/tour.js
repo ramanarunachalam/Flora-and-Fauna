@@ -194,10 +194,10 @@ async function tour_build() {
 function tour_nav_panel() {
     tour_set_panel(`<div class="small fw-semibold mb-1"><span id="TOUR_COUNT"></span></div>
         <div class="TOUR_BTNS">
-          <button id="TOUR_PREV" class="btn btn-sm btn-outline-secondary" title="Previous tree" aria-label="Previous tree"><i class="bi bi-chevron-left"></i></button>
-          <button id="TOUR_NEXT" class="btn btn-sm btn-success" title="Next tree" aria-label="Next tree"><i class="bi bi-chevron-right"></i></button>
-          <button id="TOUR_AUTO" class="btn btn-sm btn-warning" title="Auto walk" aria-label="Auto walk"><i class="bi bi-play-fill"></i></button>
-          <button id="TOUR_STOP" class="btn btn-sm btn-outline-danger" title="End tour" aria-label="End tour"><i class="bi bi-x-lg"></i></button>
+          <button id="TOUR_PREV" class="btn btn-sm btn-outline-secondary" data-tip="Previous tree" aria-label="Previous tree"><i class="bi bi-chevron-left"></i></button>
+          <button id="TOUR_NEXT" class="btn btn-sm btn-success" data-tip="Next tree" aria-label="Next tree"><i class="bi bi-chevron-right"></i></button>
+          <button id="TOUR_AUTO" class="btn btn-sm btn-warning" data-tip="Auto walk" aria-label="Auto walk"><i class="bi bi-play-fill"></i></button>
+          <button id="TOUR_STOP" class="btn btn-sm btn-outline-danger" data-tip="End tour" aria-label="End tour"><i class="bi bi-x-lg"></i></button>
         </div>`);
     document.getElementById('TOUR_PREV').addEventListener('click', () => tour_manual(TOUR.idx - 1));
     document.getElementById('TOUR_NEXT').addEventListener('click', () => tour_manual(TOUR.idx + 1));
@@ -406,7 +406,7 @@ function tour_auto_label(running) {
     if (!b) return;
     const label = running ? 'Pause auto walk' : 'Auto walk';
     b.innerHTML = `<i class="bi ${running ? 'bi-pause-fill' : 'bi-play-fill'}"></i>`;
-    b.title = label;
+    b.dataset.tip = label;
     b.setAttribute('aria-label', label);
 }
 
@@ -421,8 +421,8 @@ function tour_auto_start() {
     const ll = tour_walk_pos(TOUR.d);
     if (!TOUR.walker) {
         TOUR.walker = L.marker(ll, { interactive: false, zIndexOffset: 5000,
-            icon: L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 15],
-                              html: '<div class="TOUR_WALKER">&#128694;</div>' }) }).addTo(TOUR.layer);
+            icon: L.divIcon({ className: '', iconSize: [52, 52], iconAnchor: [26, 26],
+                              html: '<div class="TOUR_WALKER"><i class="bi bi-person-walking"></i></div>' }) }).addTo(TOUR.layer);
     }
     TOUR.walker.setLatLng(ll);
     tour_redraw_after_move();
