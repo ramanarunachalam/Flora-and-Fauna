@@ -87,8 +87,12 @@ const INTRO_SWIPER_OPTIONS = {
 const AREA_SWIPER_OPTIONS = {
     direction: 'horizontal',
     centeredSlides: true,
-    slidesPerView: 3,
     spaceBetween: 5,
+    slidesPerView: 1,
+    breakpoints: {
+        576: { slidesPerView: 2 },
+        992: { slidesPerView: 3 }
+    },
     navigation: { nextEl: '.swiper-button-next', prevEl: '.swiper-button-prev' }
 };
 
@@ -1852,7 +1856,13 @@ function get_lang_map(n_dict) {
 }
 
 function load_menu_data() {
-    lang_name_init();
+    try {
+        lang_name_init();
+    } catch (e) {
+        setTimeout(() => load_menu_data(), 150);
+        return;
+    }
+
     const lang = window.render_language;
     const got_lang = window.GOT_LANGUAGE;
     const lang_dict = window.id_map.language;

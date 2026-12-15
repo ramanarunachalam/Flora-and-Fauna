@@ -29,7 +29,13 @@
 </head>
 
 <body>
-  <header id="MENU_DATA" class="navbar navbar-expand sticky-top bg-body-tertiary nav-fill">
+  <button id="BACK_TO_TOP" type="button" class="btn btn-secondary rounded-circle shadow-lg"
+          onclick="window.scrollTo({ top: 0, behavior: 'smooth' }); document.documentElement.scrollTop = 0; document.body.scrollTop = 0;"
+          style="position: fixed; bottom: 24px; right: 24px; z-index: 2000; width: 48px; height: 48px;"
+          title="Go to Top">
+    <i class="bi bi-arrow-up fs-5"></i>
+  </button>
+  <header id="MENU_DATA" class="navbar navbar-expand-lg sticky-top bg-body-tertiary nav-fill">
   </header>  
   
   <div class="container-fluid">
@@ -109,7 +115,7 @@
 
   <script type="text/html" id="menu-template">
     {{#menus}}
-    <ul class="navbar-nav col-1">
+    <ul class="navbar-nav col-auto col-lg-1 flex-row px-2">
       <li class="nav-item">
         <a class="nav-link" href="javascript:load_intro_data('bangalore');">
           <i class="bi bi-house-fill ICON_FONT" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-html="true" title="{{HTP}}"></i>
@@ -122,7 +128,7 @@
       </li>
     </ul>
 
-    <ul class="navbar-nav col-4">
+    <ul class="navbar-nav col col-lg-4 px-2 mb-1 mb-lg-0">
       <li class="nav-item">
         <form class="d-flex" method="GET" action="javascript:load_search_data();" role="search">
           <div class="input-group">
@@ -135,7 +141,7 @@
       </li>
     </ul>
 
-    <ul class="navbar-nav col-7">
+    <ul class="navbar-nav col-12 col-lg-7 flex-row flex-wrap justify-content-around align-items-center">
       <li class="nav-item">
         {{#maps}}
           {{#items}}
@@ -219,7 +225,7 @@
   </script>
 
   <script type="text/html" id="map-template">
-    <div class="col-3">
+    <div class="col-12 col-lg-3 order-2 order-lg-1 mt-3 mt-lg-0">
         <p class="mt-1"></p>
         <div class="card">
           <div class="card-header">
@@ -269,7 +275,7 @@
           </li>
         </ul>
     </div>
-    <div class="col-9 d-flex flex-column">
+    <div class="col-12 col-lg-9 order-1 order-lg-2 d-flex flex-column">
         <div class="p-2">
           <div class="card">
             <div class="card-header">
@@ -336,6 +342,7 @@
           </div>
           <div class="card-body">
             <p>
+              <div class="table-responsive">
               <table border="0" cellpadding="4" class="table table-condensed" >
                 <tbody>
                   {{#ROW}}
@@ -381,6 +388,7 @@
                   {{/ROW}}
                 </tbody>
               </table>
+              </div>
             </p>
           </div>
         </div>
@@ -395,6 +403,7 @@
         </div>
         <div class="card-body">
           <p>
+            <div class="table-responsive">
             <table border="0" cellpadding="4" class="table table-condensed" >
               <tbody>
                 {{#ROW}}
@@ -417,6 +426,7 @@
                 {{/ROW}}
               </tbody>
             </table>
+            </div>
             <br/>
             <hr class="divider" />
             <br/>
@@ -428,6 +438,7 @@
 
   <script type="text/html" id="simple-template">
       <div class="col-12">
+        <div class="table-responsive">
         <table border="0" cellpadding="4" class="table table-condensed" >
           <thead>
             <tr>
@@ -437,6 +448,7 @@
           <tbody id="CARDINFO">
           </tbody>
         </table>
+        </div>
       </div>
   </script>
 
@@ -586,7 +598,7 @@
       <div class="card-body">
         <ul class="row justify-content-center shadow-box">
           {{#gallery}}
-          <div class="col-sm-3 col-md-3">
+          <div class="col-6 col-sm-3 col-md-3">
             <figure class="figure">
               <img class="figure-img rounded shadow-box" src="Flora/{{IN}}" width="240" height="180" onclick='show_bigger_image("Flora/{{IN}}", "{{IC}}");'>
               <figcaption class="figure-caption text-center TEXT_COLOR">{{IC}}</figcaption>
@@ -606,12 +618,12 @@
       <div class="card-body">
         <div class="row shadow-box">
           {{#CI}}
-          <div class="col-6">
+          <div class="col-12 col-md-6">
             <img class="rounded shadow-box" src="Flora/{{CI}}" alt="Thumbnails" />
           </div>
-          <div class="col-1">
+          <div class="d-none d-md-block col-md-1">
           </div>
-          <div class="col-5">
+          <div class="col-12 col-md-5">
           {{/CI}}
           {{^CI}}
           <div class="col-12">
@@ -633,7 +645,7 @@
   <script type="text/html" id="intro-carousel-template">
       {{#statsinfo}}
       <div class="row">
-        <div class="col-3">
+        <div class="col-12 col-lg-3 order-2 order-lg-1 mt-3 mt-lg-0">
           {{#title}}
           <div class="card">
             <div class="card-header">
@@ -661,7 +673,7 @@
         </div>
         {{/statsinfo}}
         {{#sliderinfo}}
-        <div class="col-9">
+        <div class="col-12 col-lg-9 order-1 order-lg-2">
           <div id="INTRO_CAROUSEL" class="swiper">
             <div class="swiper-wrapper">
               {{#items}}

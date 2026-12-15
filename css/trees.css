@@ -118,7 +118,7 @@ a:not([class*="btn"]):hover {
     -webkit-border-radius: 12px; 
     border-radius: 12px; 
 
-    -moz-box-shadow: 4px 4px 14px (--trees-shadow-color); 
+    -moz-box-shadow: 4px 4px 14px var(--trees-shadow-color); 
     -webkit-box-shadow: 4px 4px 14px var(--trees-shadow-color); 
     box-shadow: 4px 4px 14px var(--trees-shadow-color); 
 }
@@ -273,3 +273,124 @@ td.keycol:hover {
     padding: 4px 8px; border-radius: 4px; box-shadow: 0 1px 4px rgba(0,0,0,.5); pointer-events: none; z-index: 2000; }
 .TOUR_BTNS .btn:last-child[data-tip]:hover::after, .TOUR_BTNS .btn:last-child[data-tip]:focus-visible::after { left: auto; right: 0; transform: none; }
 .TOUR_BTNS .btn:disabled { pointer-events: auto; cursor: not-allowed; }   /* Bootstrap turns pointer events off, which would hide the hint */
+
+
+/* ==========================================================================
+   Mobile Portrait Responsiveness & Back-to-Top (Trees)
+   ========================================================================== */
+
+#DIALOG_BOX .modal-content,
+#IMAGE_MODAL .modal-content,
+#CUBE_MODAL .modal-content,
+#CONTEXT_MODAL .modal-content {
+    background-color: var(--trees-card-bg);
+    color: var(--trees-text-color);
+}
+
+#BACK_TO_TOP {
+    padding: 0 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px !important;
+    height: 46px !important;
+    right: 20px !important;
+    bottom: 24px !important;
+}
+
+@media (max-width: 991.98px) {
+    html, body {
+        max-width: 100%;
+        overflow-x: hidden;
+        height: auto;
+    }
+
+    /* Top Navbar: wrap search + dropdown menus cleanly */
+    #MENU_DATA .navbar-nav:last-child {
+        justify-content: center !important;
+        row-gap: 0.25rem;
+        column-gap: 0.65rem;
+        padding: 0.25rem 0.5rem;
+    }
+
+    #MENU_DATA .ICON_FONT {
+        font-size: 1.25rem;
+    }
+
+    #MENU_DATA .nav-link {
+        padding: 0.3rem 0.45rem;
+        font-size: 0.92rem;
+    }
+
+    /* Full-width Leaflet Map, Slider & Stats on Mobile */
+    #MAPINFO {
+        width: 100% !important;
+        height: 52vh !important;
+    }
+
+    #MAP_SLIDER,
+    #STATINFO {
+        width: 100% !important;
+    }
+
+    .side-scroll {
+        height: 45vh;
+    }
+
+    /* Stack Tree Detail Image & Spec Table vertically on phones */
+    #CARDINFO .card-body > .row {
+        flex-wrap: wrap !important;
+    }
+
+    #CARDINFO .card-body > .row table {
+        width: 100% !important;
+        margin-top: 0.75rem;
+    }
+
+    #CARDINFO .card-body > .row table td {
+        padding-left: 8px;
+        padding-right: 8px;
+        word-break: break-word;
+    }
+
+    /* Responsive Image Modal (overrides 680px fixed box) */
+    #IMAGE_MODAL .modal-content {
+        width: 94vw !important;
+        height: auto !important;
+        margin: 0 auto;
+    }
+
+    #IMAGE_IN_MODAL {
+        width: 100%;
+        height: auto;
+        max-height: 70vh;
+        object-fit: contain;
+    }
+
+    /* Intro Carousel image scaling on portrait phones */
+    #INTRO_CAROUSEL .card-body img {
+        max-width: 100%;
+        height: auto;
+        max-height: 260px;
+        object-fit: contain;
+    }
+
+    /* Area Carousel margins */
+    #AREA_CAROUSEL .swiper-wrapper {
+        margin-left: 36px !important;
+        margin-right: 36px !important;
+    }
+
+    /* Compact Back-to-Top button */
+    #BACK_TO_TOP {
+        width: 38px !important;
+        height: 38px !important;
+        right: 12px !important;
+        bottom: calc(36px + env(safe-area-inset-bottom)) !important;
+    }
+
+    #BACK_TO_TOP i {
+        font-size: 1rem !important;
+    }
+}
+
