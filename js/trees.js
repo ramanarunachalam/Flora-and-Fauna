@@ -589,11 +589,12 @@ function search_load(search_obj) {
         if (!search_obj.hasOwnProperty(category)) continue;
         const data_list = search_obj[category];
         for (const item of data_list) {
-            const t_list = item.A.slice(0, IMP_COUNT);
-            const a_list = item.A.slice(IMP_COUNT);
+            const k = (item.K !== undefined) ? item.K : IMP_COUNT;
+            const m = (item.M !== undefined) ? item.M : k;
             const pop = (item.P !== undefined) ? item.P : -1;
             const count = (item.C !== undefined) ? item.C : 0;
-            const data_doc = { id: data_id, category: item.T, name: item.N, title: t_list, aka: a_list,
+            const data_doc = { id: data_id, category: item.T, name: item.N,
+                                title: item.A.slice(0, k), eng: item.A.slice(k, m), aka: item.A.slice(m),
                                href: item.H, pop: pop, count: count
                              };
             window.flora_search_engine.add(data_doc);
@@ -604,7 +605,7 @@ function search_load(search_obj) {
 
 function search_init() {
     window.flora_search_engine = new MiniSearch({
-        fields: [ 'title', 'aka' ], // fields to index for full-text search
+        fields: [ 'title', 'eng', 'aka' ], // fields to index for full-text search
         storeFields: ['name', 'genus', 'species', 'href', 'category', 'pop', 'count'] // fields to return with search results
     });
     window.search_initialized = false;
@@ -618,6 +619,14 @@ function get_search_href(category, arg_list) {
     return href;
 }
 
+function name_tier(match) {
+    // 2 = primary name, 1 = English synonym, 0 = alias only
+    const f = Object.values(match);
+    if (f.some(x => x.includes('title'))) return 2;
+    if (f.some(x => x.includes('eng'))) return 1;
+    return 0;
+}
+
 function get_search_results(search_word, item_list, id_list, base_pop) {
     const lang = window.render_language;
     const imap = window.id_map;
@@ -628,7 +637,7 @@ function get_search_results(search_word, item_list, id_list, base_pop) {
     const POP_MAX = 600.0;
     const score_ratio = SCORE_MAX / results[0].score;
     const pop_ratio = POP_MAX / 1000.0;
-    const calculate_pop = search_word.length > 0;
+    const calculate_pop = search_word.length > 3;
     for (const item of results) {
         if (id_list.has(item.id)) continue;
         // if (item.category === 'Maps' && item.count <= 0) continue;
@@ -652,6 +661,7 @@ function get_search_results(search_word, item_list, id_list, base_pop) {
         }
         const category = get_lang_map_word(item.category);
         href = get_search_href(item.category, href);
+        const tier = name_tier(item.match);
         let new_score = Math.floor(score_ratio * item.score);
         new_score = (new_score > SCORE_MAX) ? SCORE_MAX : new_score;
         let new_pop = Math.floor(pop_ratio * item.pop);
@@ -660,7 +670,9 @@ function get_search_results(search_word, item_list, id_list, base_pop) {
         pop = (calculate_pop) ? pop : item.pop;
         if (item.category === 'Maps') pop -= 1;
         pop = base_pop + pop;
-        let r_item = { 'T' : category, 'N' : name, 'H' : href, 'P' : pop, 'SC' : item.score, 'NS': new_score, 'NP': new_pop,
+        let r_item = { 'T' : category, 'N' : name, 'H' : href,
+                       'P' : pop, 'SC' : item.score,
+                       'NS': new_score, 'NP': new_pop, 'NH' : tier,
                        'C' : item.count, 'I' : name_id };
         if (item.category === 'Trees' || item.category === 'Maps') {
             const h = imap.handle_map[name_id];
@@ -706,7 +718,7 @@ function load_search_part(search_word, non_english) {
             get_search_results(s_search_word, item_list, id_list, SEARCH_BASE_0);
         }
     }
-    item_list.sort(function (a, b) { return b.P - a.P; });
+    item_list.sort(function (a, b) { return (b.NH - a.NH) || (b.P - a.P); });
     const new_item_list = item_list.slice(0, MAX_RESULTS);
     console.log('Search results:', new_item_list);
     return new_item_list;
