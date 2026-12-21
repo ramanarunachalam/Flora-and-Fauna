@@ -402,6 +402,8 @@ function tree_intro_init(tree_intro_data) {
     stats_info['title'] = { T: get_lang_map_word('Trees'),
                             R: get_lang_map_word(capitalize_word(window.tree_region))
                           };
+    stats_info['APP_ID'] = SITE_CONFIG.appId;
+
     const stats_data = {};
     for (const item of stats_info['items']) {
         if (item.N === 'Locations') stats_data['L'] = item.C;
