@@ -1,8 +1,8 @@
-/* Tree Tour: pick a start and an end point, get a walking route and a guided
+/* Tree Walk: pick a start and an end point, get a walking route and a guided
    tour of the unique tree species along it.  Depends on trees.js globals:
    window.map_osm_map, window.all_quad_tree, window.id_map, quad_tree_find,
    fetch_grid_data, get_part_image_urls, get_module_base, set_key_value_map,
-   localize_measure, MEASURE_PARTS, load_module_data, FLORA_BASE. */
+   localize_measure, MEASURE_PARTS, load_module_data, get_template_data, FLORA_BASE. */
 
 const TOUR_CORRIDOR_M = 20;     // trees within this distance of the route are candidates
 const TOUR_MAX_KM     = 1.5;    // refuse longer routes (a 1 to 1.5 km walk is plenty for a tree walk)
@@ -32,6 +32,17 @@ function tour_seg(p, a, b) {                       // -> [distance, t along segm
     let t = l2 ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2 : 0;
     t = Math.max(0, Math.min(1, t));
     return [ Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dy)), t ];
+}
+
+/* ---------- localization helper ---------- */
+function tour_t(key, vars) {
+    let s = get_lang_map_word(key);
+    if (vars) {
+        for (const [k, v] of Object.entries(vars)) {
+            s = s.replaceAll(`{${k}}`, v);
+        }
+    }
+    return s;
 }
 
 function tour_collect(route) {
@@ -71,6 +82,26 @@ function tour_set_panel(html) {
     TOUR.panel.innerHTML = html;
 }
 
+function tour_set_status(titleKey, msgKey, vars = {}, opts = {}) {
+    const {
+        btnKey = 'Cancel',
+        btnClass = 'btn-secondary',
+        action = 'tree_tour_end()',
+        stepBadge = '',
+        stepLabel = ''
+    } = opts;
+
+    tour_set_panel(get_template_data('tour-status-template', {
+        title: tour_t(titleKey),
+        message: tour_t(msgKey, vars),
+        btnText: tour_t(btnKey),
+        btnClass,
+        action,
+        stepBadge,
+        stepLabel: stepLabel ? tour_t(stepLabel) : ''
+    }));
+}
+
 function tour_make_panel(map) {
     const ctrl = L.control({ position: 'topright' });
     ctrl.onAdd = () => {
@@ -86,8 +117,12 @@ function tour_make_panel(map) {
 }
 
 function tour_pin(n, cls) {
-    return L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 14],
-                       html: `<div class="TOUR_PIN ${cls || ''}">${n}</div>` });
+    return L.divIcon({
+        className: '',
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+        html: get_template_data('tour-pin-template', { n, cls: cls || '' }).trim()
+    });
 }
 
 // Ask the page to draw its own tree markers for the new view, once, after our move finishes.
@@ -112,8 +147,12 @@ function tree_tour_begin() {
     map.getContainer().classList.add('TOUR_PICKING');   // tree markers ignore clicks so a point can be picked anywhere
     TOUR.state = 'start';
     tour_make_panel(map);
-    tour_set_panel(`<b>Tree Tour</b><br>Click the <b>start</b> point on the map
-                    <br><button class="btn btn-sm btn-secondary mt-1" onclick="tree_tour_end()">Cancel</button>`);
+    tour_set_status(
+        'Tree Walk',
+        'Click <span class="TOUR_KEY">START</span> point on map',
+        {},
+        { stepBadge: 'A', stepLabel: 'Step 1 of 2' }
+    );
     map.getContainer().style.cursor = 'crosshair';
     map.on('click', tour_on_click);
 }
@@ -145,8 +184,12 @@ async function tour_on_click(e) {
         TOUR.start = e.latlng;
         L.marker(e.latlng, { icon: tour_pin('A', 'TOUR_END') }).addTo(TOUR.layer);
         TOUR.state = 'end';
-        tour_set_panel(`<b>Tree Tour</b><br>Now click the <b>end</b> point
-                        <br><button class="btn btn-sm btn-secondary mt-1" onclick="tree_tour_end()">Cancel</button>`);
+        tour_set_status(
+            'Tree Walk',
+            'Click <span class="TOUR_KEY">END</span> point on map',
+            {},
+            { stepBadge: 'B', stepLabel: 'Step 2 of 2' }
+        );
     } else if (TOUR.state === 'end') {
         TOUR.end = e.latlng;
         L.marker(e.latlng, { icon: tour_pin('B', 'TOUR_END') }).addTo(TOUR.layer);
@@ -159,25 +202,32 @@ async function tour_on_click(e) {
 
 async function tour_build() {
     TOUR.busy = true;
-    tour_set_panel('<b>Tree Tour</b><br>Finding the trees along your walk...');
+    tour_set_status('Tree Walk', 'Finding the trees along your walk...');
     await fetch_grid_data();
     const route = await tour_route(TOUR.start, TOUR.end);
     const { stops, length } = tour_collect(route);
     TOUR.busy = false;
     if (length > TOUR_MAX_KM * 1000) {
-        tour_set_panel(`<b>Too long</b><br>${(length / 1000).toFixed(1)} km. Pick points under ${TOUR_MAX_KM} km apart.
-                        <br><button class="btn btn-sm btn-primary mt-1" onclick="tree_tour_begin()">Try again</button>`);
+        tour_set_status(
+            'Too long',
+            '{dist} km. Pick points under {max} km apart.',
+            { dist: (length / 1000).toFixed(1), max: TOUR_MAX_KM },
+            { btnKey: 'Try again', btnClass: 'btn-primary', action: 'tree_tour_begin()' }
+        );
         return;
     }
     if (stops.length === 0) {
-        tour_set_panel(`<b>No trees found</b> within ${TOUR_CORRIDOR_M} m of this route.
-                        <br><button class="btn btn-sm btn-primary mt-1" onclick="tree_tour_begin()">Try again</button>`);
+        tour_set_status(
+            'No trees found',
+            'Within {dist} m of this route.',
+            { dist: TOUR_CORRIDOR_M },
+            { btnKey: 'Try again', btnClass: 'btn-primary', action: 'tree_tour_begin()' }
+        );
         return;
     }
     TOUR.stops = stops;                      // every unique species along the route, no cap
     L.polyline(route, { color: '#2e7d32', weight: 5, opacity: 0.85, dashArray: '8 6' }).addTo(TOUR.layer);
     TOUR.length = length;
-    const imap = window.id_map;
     TOUR.stops.forEach((s, i) => {
         s.marker = L.marker([s.lat, s.lng], { icon: tour_pin(i + 1), zIndexOffset: 1000 }).addTo(TOUR.layer);
         s.marker.bindPopup(L.popup({ minWidth: 250, maxWidth: 260, className: 'TOUR_POPUP' }));
@@ -192,13 +242,9 @@ async function tour_build() {
 }
 
 function tour_nav_panel() {
-    tour_set_panel(`<div class="small fw-semibold mb-1"><span id="TOUR_COUNT"></span></div>
-        <div class="TOUR_BTNS">
-          <button id="TOUR_PREV" class="btn btn-sm btn-outline-secondary" data-tip="Previous tree" aria-label="Previous tree"><i class="bi bi-chevron-left"></i></button>
-          <button id="TOUR_NEXT" class="btn btn-sm btn-success" data-tip="Next tree" aria-label="Next tree"><i class="bi bi-chevron-right"></i></button>
-          <button id="TOUR_AUTO" class="btn btn-sm btn-warning" data-tip="Auto walk" aria-label="Auto walk"><i class="bi bi-play-fill"></i></button>
-          <button id="TOUR_STOP" class="btn btn-sm btn-outline-danger" data-tip="End tour" aria-label="End tour"><i class="bi bi-x-lg"></i></button>
-        </div>`);
+    tour_set_panel(get_template_data('tour-nav-template', {
+        title: tour_t('Tree Walk')
+    }));
     document.getElementById('TOUR_PREV').addEventListener('click', () => tour_manual(TOUR.idx - 1));
     document.getElementById('TOUR_NEXT').addEventListener('click', () => tour_manual(TOUR.idx + 1));
     document.getElementById('TOUR_AUTO').addEventListener('click', tour_auto_toggle);
@@ -227,7 +273,7 @@ async function tour_facts(id) {
                 const indexed = (cv.V[0] === 1);
                 set_key_value_map(cv, 'V');
                 if (!indexed && en in MEASURE_PARTS) cv.V = localize_measure(cv.V, en);
-                out.push([imap.lang_map['Key Part'][cv0.N], cv.V]);
+                out.push({ k: imap.lang_map['Key Part'][cv0.N], v: cv.V });
             }
         }
         const gal = data.galleryinfo && data.galleryinfo.gallery;       // same list the cube gallery uses
@@ -239,7 +285,7 @@ async function tour_facts(id) {
             images.push({ cap: (is_digit ? image_id : imap.lang_key_image[image_id]) || '', thumb: t_url, full: i_url });
         }
     } catch (e) { /* show the popup without facts */ }
-    if (!TOUR.logged) { console.log('Tree Tour: available part names:', names); TOUR.logged = true; }
+    if (!TOUR.logged) { console.log('Tree Walk: available part names:', names); TOUR.logged = true; }
     TOUR.facts[id] = { rows: out, images };
     return TOUR.facts[id];
 }
@@ -247,22 +293,24 @@ async function tour_facts(id) {
 function tour_popup_html(i, facts) {
     const s = TOUR.stops[i], imap = window.id_map, h = imap.handle_map[s.id];
     const [i_url, t_url] = get_part_image_urls(h, imap.english_key_image[h[H_PART]]);
-    const rows = ((facts && facts.rows) || []).map(([k, v]) => `<tr><td class="pe-2"><b>${k}</b></td><td>${v}</td></tr>`).join('');
     const imgs = (facts && facts.images) || [];
-    const pictures = (imgs.length > 1)
-        ? `<div class="swiper TOUR_SWIPER my-1"><div class="swiper-wrapper">${imgs.map(im =>
-              `<div class="swiper-slide"><img src="${FLORA_BASE}/${im.full}" data-fallback="${FLORA_BASE}/${im.thumb}" loading="lazy" decoding="async" alt="${im.cap}">
-               <div class="TOUR_SLIDE_CAP">${im.cap}</div></div>`).join('')}</div>
-           <div class="swiper-pagination"></div><div class="swiper-button-prev"></div><div class="swiper-button-next"></div></div>`
-        : `<img src="${FLORA_BASE}/${i_url}" data-fallback="${FLORA_BASE}/${t_url}" decoding="async" class="TOUR_IMG my-1">`;
-    return `<div class="TOUR_BODY">
-      <div class="small text-muted">Stop ${i + 1} of ${TOUR.stops.length} &middot; ${Math.round(s.d)} m off the path</div>
-      <h6 class="mb-1">${imap.lang_name_map[s.id]}</h6>
-      <i class="small">${botanical_full_name(h)}</i><br>
-      ${pictures}
-      <table class="small">${rows || (facts ? '' : '<tr><td>Loading...</td></tr>')}</table>
-      <a href="javascript:load_module_data('${s.id}');">Full details</a>
-    </div>`;
+    const rows = (facts && facts.rows) || [];
+
+    return get_template_data('tour-popup-template', {
+        id: s.id,
+        stopNum: i + 1,
+        totalStops: TOUR.stops.length,
+        dist: Math.round(s.d),
+        name: imap.lang_name_map[s.id],
+        botanical: botanical_full_name(h),
+        base: FLORA_BASE,
+        hasCarousel: imgs.length > 1,
+        images: imgs,
+        singleImg: i_url,
+        singleThumb: t_url,
+        rows: rows,
+        isLoading: !facts
+    });
 }
 
 function tour_swiper_destroy() {
@@ -285,10 +333,16 @@ function tour_render_popup(i, facts) {
     const box = el.querySelector('.TOUR_SWIPER');
     if (box && typeof Swiper !== 'undefined') {
         TOUR.swiper = new Swiper(box, {
-            grabCursor: true, speed: 400,
+            grabCursor: true,
+            speed: 400,
+            loop: true,
             pagination: { el: box.querySelector('.swiper-pagination'), clickable: true },
             navigation: { prevEl: box.querySelector('.swiper-button-prev'), nextEl: box.querySelector('.swiper-button-next') },
-            autoplay: TOUR.auto ? { delay: TOUR_SLIDE_MS, disableOnInteraction: true } : false
+            autoplay: {
+                delay: TOUR_SLIDE_MS,
+                disableOnInteraction: false,
+                pauseOnMouseEnter: true
+            }
         });
     }
 }
@@ -304,14 +358,14 @@ function tour_choose(tree_id) {
     } catch (e) { /* the page has no carousel or markers for it right now */ }
 }
 
-async function tour_go(i) {
+async function tour_go(i, animate = false) {
     if (!tour_alive()) { tree_tour_end(); return; }
     i = Math.max(0, Math.min(TOUR.stops.length - 1, i));
     TOUR.idx = i;
     const s = TOUR.stops[i], map = TOUR.map;
-    TOUR.d = s.walk; TOUR.next = i + 1;
+    TOUR.next = i + 1;
     tour_choose(s.id);
-    if (TOUR.walker) TOUR.walker.setLatLng([s.lat, s.lng]);
+
     const last = TOUR.stops.length - 1;
     document.getElementById('TOUR_COUNT').textContent = `${i + 1}/${TOUR.stops.length}`;
     document.getElementById('TOUR_PREV').disabled = false;   // Prev from stop 1 returns to the overview
@@ -320,16 +374,28 @@ async function tour_go(i) {
         t.marker.setIcon(tour_pin(j + 1, j === i ? 'TOUR_ACTIVE' : ''));
         t.marker.setZIndexOffset(j === i ? 3000 : 1000);
     });
-    tour_redraw_after_move();
-    map.setView([s.lat, s.lng], Math.max(map.getZoom(), TOUR_STOP_ZOOM), { animate: true });
-    const popup = s.marker.getPopup();
-    const cached = TOUR.facts[s.id];
-    popup.setContent(tour_popup_html(i, cached));
-    s.marker.openPopup();
-    tour_render_popup(i, cached);
-    if (!cached) {
-        const facts = await tour_facts(s.id);
-        if (TOUR.idx === i && tour_alive()) tour_render_popup(i, facts);
+
+    const openStopPopup = async () => {
+        if (TOUR.idx !== i || !tour_alive()) return;
+        const popup = s.marker.getPopup();
+        const cached = TOUR.facts[s.id];
+        popup.setContent(tour_popup_html(i, cached));
+        s.marker.openPopup();
+        tour_render_popup(i, cached);
+        if (!cached) {
+            const facts = await tour_facts(s.id);
+            if (TOUR.idx === i && tour_alive()) tour_render_popup(i, facts);
+        }
+    };
+
+    if (animate) {
+        tour_glide_to(s.walk, [s.lat, s.lng], openStopPopup);
+    } else {
+        TOUR.d = s.walk;
+        if (TOUR.walker) TOUR.walker.setLatLng([s.lat, s.lng]);
+        tour_redraw_after_move();
+        map.setView([s.lat, s.lng], Math.max(map.getZoom(), TOUR_STOP_ZOOM), { animate: true });
+        await openStopPopup();
     }
 }
 
@@ -377,24 +443,122 @@ function tour_walk_pos(d) {
              path[i - 1][1] + (path[i][1] - path[i - 1][1]) * t ];
 }
 
-function tour_manual(i) {                             // Prev / Next / arrow keys / pin click
-    tour_auto_pause();
-    if (i < 0) tour_overview(); else tour_go(i);
+function tour_ensure_walker(ll) {
+    if (!TOUR.walker) {
+        TOUR.walker = L.marker(ll, {
+            interactive: false,
+            zIndexOffset: 5000,
+            icon: L.divIcon({
+                className: '',
+                iconSize: [52, 52],
+                iconAnchor: [26, 26],
+                html: get_template_data('tour-walker-template', {}).trim()
+            })
+        }).addTo(TOUR.layer);
+    }
+    TOUR.walker.setLatLng(ll);
 }
 
-function tour_overview() {                            // at point A, current zoom kept, nothing highlighted
+function tour_glide_to(targetD, targetLL, onArrive) {
+    cancelAnimationFrame(TOUR.raf);
+    const map = TOUR.map;
+    const startD = TOUR.d;
+    const startZoom = map.getZoom();
+    const targetZoom = Math.max(startZoom, TOUR_STOP_ZOOM);
+    const dist = Math.abs(targetD - startD);
+
+    // Match Auto walk speed (TOUR_WALK_MPS)
+    const duration = dist > 0 ? (dist / TOUR_WALK_MPS) * 1000 : 0;
+    let t0 = 0;
+
+    tour_ensure_walker(tour_walk_pos(startD));
+    map.closePopup();
+
+    const step = (ts) => {
+        if (!tour_alive() || TOUR.state !== 'tour') return;
+        if (!t0) t0 = ts;
+        const raw = duration > 0 ? Math.min(1, (ts - t0) / duration) : 1;
+
+        TOUR.d = startD + (targetD - startD) * raw;
+        const ll = (raw >= 1 && targetLL) ? targetLL : tour_walk_pos(TOUR.d);
+        TOUR.walker.setLatLng(ll);
+
+        const z = startZoom + (targetZoom - startZoom) * raw;
+        map.setView(ll, z, { animate: false });
+
+        if (raw < 1) {
+            TOUR.raf = requestAnimationFrame(step);
+        } else {
+            TOUR.raf = 0;
+            draw_map_on_move();
+            if (onArrive) onArrive();
+        }
+    };
+
+    TOUR.raf = requestAnimationFrame(step);
+}
+
+function tour_manual(i) {                             // Prev / Next / arrow keys / pin click
+    tour_auto_pause();
+    if (i < 0) tour_overview(true); else tour_go(i, true);
+}
+
+function tour_overview_center(map) {
+    const zoom = map.getZoom();
+    const size = map.getSize();
+    const pts = (TOUR.walk ? TOUR.walk.path : [
+        [TOUR.start.lat, TOUR.start.lng],
+        [TOUR.end.lat, TOUR.end.lng]
+    ]).map(ll => map.project(ll, zoom));
+
+    const minX = Math.min(...pts.map(p => p.x));
+    const maxX = Math.max(...pts.map(p => p.x));
+    const minY = Math.min(...pts.map(p => p.y));
+    const maxY = Math.max(...pts.map(p => p.y));
+
+    const padLeft = 60;
+    const padRight = 240; // keeps clear of the top-right .TOUR_PANEL
+    const availW = size.x - padLeft - padRight;
+    const routeW = maxX - minX;
+
+    let centerX;
+    if (routeW <= availW) {
+        // Whole route fits with room to spare -> center the route in the open area
+        const midX = (minX + maxX) / 2;
+        centerX = midX + (padRight - padLeft) / 2;
+    } else {
+        // Route is wider than viewport -> pin A near the opposite edge so the path stretches across
+        const pA = map.project(TOUR.start, zoom);
+        const pB = map.project(TOUR.end, zoom);
+        const offsetX = (pB.x < pA.x) ? (size.x / 2 - padRight) : (-size.x / 2 + padLeft);
+        centerX = pA.x - offsetX;
+    }
+
+    const centerY = (minY + maxY) / 2;
+    return map.unproject(L.point(centerX, centerY), zoom);
+}
+
+function tour_overview(animate = false) {             // at point A, current zoom kept, nothing highlighted
     if (!tour_alive()) { tree_tour_end(); return; }
     const map = TOUR.map;
     map.closePopup();
-    TOUR.idx = -1; TOUR.d = 0; TOUR.next = 0;
+    TOUR.idx = -1; TOUR.next = 0;
     TOUR.stops.forEach((t, j) => { t.marker.setIcon(tour_pin(j + 1, '')); t.marker.setZIndexOffset(1000); });
-    if (TOUR.walker) TOUR.walker.setLatLng(tour_walk_pos(0));
     document.getElementById('TOUR_COUNT').textContent =
         `${TOUR.stops.length} trees \u00b7 ${(TOUR.length / 1000).toFixed(2)} km`;
     document.getElementById('TOUR_PREV').disabled = true;
     document.getElementById('TOUR_NEXT').disabled = false;
-    tour_redraw_after_move();
-    map.setView(TOUR.start, map.getZoom(), { animate: true });
+
+    const overviewLatLng = tour_overview_center(map);
+
+    if (animate && TOUR.walk) {
+        tour_glide_to(0, overviewLatLng);
+    } else {
+        TOUR.d = 0;
+        if (TOUR.walker) TOUR.walker.setLatLng(tour_walk_pos(0));
+        tour_redraw_after_move();
+        map.setView(overviewLatLng, map.getZoom(), { animate: true });
+    }
 }
 
 function tour_auto_toggle() {
@@ -421,8 +585,13 @@ function tour_auto_start() {
     const ll = tour_walk_pos(TOUR.d);
     if (!TOUR.walker) {
         TOUR.walker = L.marker(ll, { interactive: false, zIndexOffset: 5000,
-            icon: L.divIcon({ className: '', iconSize: [52, 52], iconAnchor: [26, 26],
-                              html: '<div class="TOUR_WALKER"><i class="bi bi-person-walking"></i></div>' }) }).addTo(TOUR.layer);
+            icon: L.divIcon({
+                className: '',
+                iconSize: [52, 52],
+                iconAnchor: [26, 26],
+                html: get_template_data('tour-walker-template', {}).trim()
+            })
+        }).addTo(TOUR.layer);
     }
     TOUR.walker.setLatLng(ll);
     tour_redraw_after_move();

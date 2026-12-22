@@ -281,7 +281,7 @@
           <li>
             &nbsp; &nbsp;
             <i class="bi bi-signpost-split ICON_FONT"></i>
-            <a class="TEXT_COLOR" href="javascript:tree_tour_begin();">Tree Tour</a>
+            <a class="TEXT_COLOR" href="javascript:tree_tour_begin();">Tree Walks</a>
             <hr class="my-1">
           </li>
         </ul>
@@ -579,6 +579,74 @@
         </div>
         <div class="swiper-pagination"></div>
       </div>
+    </div>
+  </script>
+
+  <script type="text/html" id="tour-status-template">
+    <div class="d-flex align-items-center justify-content-between mb-1">
+      <b>{{title}}</b>
+      {{#stepLabel}}<span class="badge bg-secondary">{{stepLabel}}</span>{{/stepLabel}}
+    </div>
+    <div class="TOUR_PROMPT {{#stepBadge}}TOUR_PROMPT_BOX{{/stepBadge}}">
+      {{#stepBadge}}<span class="TOUR_STEP_BADGE">{{stepBadge}}</span>{{/stepBadge}}
+      <span>{{{message}}}</span>
+    </div>
+    <button class="btn btn-sm {{btnClass}} w-100 mt-2" onclick="{{action}}">{{btnText}}</button>
+  </script>
+
+  <script type="text/html" id="tour-nav-template">
+    <div class="mb-1">
+      <div><b>{{title}}</b></div>
+      <div id="TOUR_COUNT" class="small fw-semibold text-dark"></div>
+    </div>
+    <div class="TOUR_BTNS">
+      <button id="TOUR_PREV" class="btn btn-sm btn-outline-secondary" data-tip="Previous tree" aria-label="Previous tree"><i class="bi bi-chevron-left"></i></button>
+      <button id="TOUR_NEXT" class="btn btn-sm btn-success" data-tip="Next tree" aria-label="Next tree"><i class="bi bi-chevron-right"></i></button>
+      <button id="TOUR_AUTO" class="btn btn-sm btn-warning" data-tip="Auto walk" aria-label="Auto walk"><i class="bi bi-play-fill"></i></button>
+      <button id="TOUR_STOP" class="btn btn-sm btn-outline-danger" data-tip="End walk" aria-label="End tour"><i class="bi bi-x-lg"></i></button>
+    </div>
+  </script>
+
+  <script type="text/html" id="tour-pin-template">
+    <div class="TOUR_PIN {{cls}}">{{n}}</div>
+  </script>
+
+  <script type="text/html" id="tour-walker-template">
+    <div class="TOUR_WALKER"><i class="bi bi-person-walking"></i></div>
+  </script>
+
+  <script type="text/html" id="tour-popup-template">
+    <div class="TOUR_BODY">
+      <div class="small text-muted">Stop {{stopNum}} of {{totalStops}} &middot; {{dist}} m off the path</div>
+      <h6 class="mb-1">{{name}}</h6>
+      <i class="small">{{botanical}}</i><br>
+      {{#hasCarousel}}
+      <div class="swiper TOUR_SWIPER my-1">
+        <div class="swiper-wrapper">
+          {{#images}}
+          <div class="swiper-slide">
+            <img src="{{base}}/{{full}}" data-fallback="{{base}}/{{thumb}}" loading="lazy" decoding="async" alt="{{cap}}">
+            <div class="TOUR_SLIDE_CAP">{{cap}}</div>
+          </div>
+          {{/images}}
+        </div>
+        <div class="swiper-pagination"></div>
+        <div class="swiper-button-prev"></div>
+        <div class="swiper-button-next"></div>
+      </div>
+      {{/hasCarousel}}
+      {{^hasCarousel}}
+      <img src="{{base}}/{{singleImg}}" data-fallback="{{base}}/{{singleThumb}}" decoding="async" class="TOUR_IMG my-1">
+      {{/hasCarousel}}
+      <table class="small">
+        {{#rows}}
+        <tr><td class="pe-2"><b>{{k}}</b></td><td>{{v}}</td></tr>
+        {{/rows}}
+        {{#isLoading}}
+        <tr><td>Loading...</td></tr>
+        {{/isLoading}}
+      </table>
+      <a href="javascript:load_module_data('{{id}}');">Full details</a>
     </div>
   </script>
 

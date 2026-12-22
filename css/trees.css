@@ -274,6 +274,40 @@ td.keycol:hover {
 .TOUR_BTNS .btn:last-child[data-tip]:hover::after, .TOUR_BTNS .btn:last-child[data-tip]:focus-visible::after { left: auto; right: 0; transform: none; }
 .TOUR_BTNS .btn:disabled { pointer-events: auto; cursor: not-allowed; }   /* Bootstrap turns pointer events off, which would hide the hint */
 
+.TOUR_PROMPT {
+    font-size: 0.9rem;
+    line-height: 1.35;
+}
+.TOUR_PROMPT_BOX {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    margin-top: 4px;
+    background: #fff5f5;
+    border: 1px solid #f5c2c7;
+    border-radius: 6px;
+}
+.TOUR_STEP_BADGE {
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #b71c1c;
+    color: #fff;
+    font: 700 12px/24px sans-serif;
+    text-align: center;
+}
+.TOUR_KEY {
+    display: inline-block;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: #b71c1c;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.03em;
+}
 
 /* ==========================================================================
    Mobile Portrait Responsiveness & Back-to-Top (Trees)
