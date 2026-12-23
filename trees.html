@@ -583,9 +583,9 @@
   </script>
 
   <script type="text/html" id="tour-status-template">
-    <div class="d-flex align-items-center justify-content-between mb-1">
-      <b>{{title}}</b>
-      {{#stepLabel}}<span class="badge bg-secondary">{{stepLabel}}</span>{{/stepLabel}}
+    <div class="mb-1">
+      <div><b>{{title}}</b></div>
+      {{#stepLabel}}<div><span class="badge bg-secondary">{{stepLabel}}</span></div>{{/stepLabel}}
     </div>
     <div class="TOUR_PROMPT {{#stepBadge}}TOUR_PROMPT_BOX{{/stepBadge}}">
       {{#stepBadge}}<span class="TOUR_STEP_BADGE">{{stepBadge}}</span>{{/stepBadge}}

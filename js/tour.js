@@ -103,12 +103,23 @@ function tour_set_status(titleKey, msgKey, vars = {}, opts = {}) {
 }
 
 function tour_make_panel(map) {
+    if (window.innerWidth <= 991) {
+        const div = document.createElement('div');
+        div.className = 'TOUR_PANEL TOUR_PANEL_MOBILE';
+        div.addEventListener('click', ev => ev.stopPropagation());
+        const mapEl = document.getElementById('MAPINFO');
+        mapEl.parentNode.insertBefore(div, mapEl);
+        TOUR.panel = div;
+        TOUR.ctrl = null;
+        return;
+    }
+
     const ctrl = L.control({ position: 'topright' });
     ctrl.onAdd = () => {
         const div = L.DomUtil.create('div', 'TOUR_PANEL');
         L.DomEvent.disableClickPropagation(div);
         L.DomEvent.disableScrollPropagation(div);
-        div.addEventListener('click', ev => ev.stopPropagation());   // even if the clicked button is re-rendered
+        div.addEventListener('click', ev => ev.stopPropagation());
         TOUR.panel = div;
         return div;
     };
@@ -155,6 +166,11 @@ function tree_tour_begin() {
     );
     map.getContainer().style.cursor = 'crosshair';
     map.on('click', tour_on_click);
+
+    if (window.innerWidth <= 991) {
+        const target = document.getElementById('TITLE_HEADER') || TOUR.panel || document.getElementById('MAPINFO');
+        if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 }
 
 function tree_tour_end() {
@@ -168,6 +184,7 @@ function tree_tour_end() {
             if (TOUR.ctrl) map.removeControl(TOUR.ctrl);
         } catch (e) { /* map already destroyed */ }
     }
+    if (TOUR.panel && !TOUR.ctrl) TOUR.panel.remove();
     cancelAnimationFrame(TOUR.raf);
     clearTimeout(TOUR.timer);
     tour_swiper_destroy();
@@ -516,9 +533,10 @@ function tour_overview_center(map) {
     const minY = Math.min(...pts.map(p => p.y));
     const maxY = Math.max(...pts.map(p => p.y));
 
-    const padLeft = 60;
-    const padRight = 240; // keeps clear of the top-right .TOUR_PANEL
-    const availW = size.x - padLeft - padRight;
+    const padLeft = 48;
+    const panelW = (TOUR.panel && TOUR.panel.offsetWidth) ? TOUR.panel.offsetWidth + 24 : 240;
+    const padRight = Math.min(panelW, Math.floor(size.x * 0.45));
+    const availW = Math.max(80, size.x - padLeft - padRight);
     const routeW = maxX - minX;
 
     let centerX;

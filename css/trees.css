@@ -426,5 +426,82 @@ td.keycol:hover {
     #BACK_TO_TOP i {
         font-size: 1rem !important;
     }
+
+    /* Prevent map controls from overlapping the bottom tree carousel */
+    #MAPINFO {
+        overflow: hidden;
+    }
+
+    #MAP_SLIDER {
+        position: relative;
+        z-index: 1;
+    }
+
+    .TOUR_PANEL_MOBILE {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        width: 100%;
+        max-width: none;
+        padding: 5px 8px;
+        margin: 0 0 4px 0;
+        border-radius: 6px;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, .3);
+    }
+
+    /* Collapse status prompt (Step 1/2 + Cancel) into one compact row */
+    .TOUR_PANEL_MOBILE > div:first-child {
+        margin-bottom: 0 !important;
+        white-space: nowrap;
+        font-size: 0.85rem;
+    }
+
+    .TOUR_PANEL_MOBILE .TOUR_PROMPT_BOX {
+        flex: 1 1 auto;
+        margin-top: 0;
+        padding: 3px 6px;
+        gap: 6px;
+        font-size: 0.8rem;
+    }
+
+    .TOUR_PANEL_MOBILE .TOUR_STEP_BADGE {
+        flex: 0 0 20px;
+        width: 20px;
+        height: 20px;
+        font-size: 11px;
+        line-height: 20px;
+    }
+
+    .TOUR_PANEL_MOBILE > button.w-100 {
+        width: auto !important;
+        margin-top: 0 !important;
+        padding: 0.2rem 0.55rem;
+        font-size: 0.8rem;
+        white-space: nowrap;
+    }
+
+    /* Collapse nav header (Tree Walk + count) and 4 buttons into one row */
+    .TOUR_PANEL_MOBILE .TOUR_BTNS {
+        flex: 0 0 auto;
+        gap: 4px;
+    }
+
+    .TOUR_PANEL_MOBILE .TOUR_BTNS .btn {
+        padding: 0.25rem 0.55rem;
+        font-size: 0.85rem;
+    }
+
+    /* Cap species/area table below map to ~5 rows and scroll inside */
+    #STATINFO {
+        width: 100% !important;
+        max-height: 320px;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #STATINFO table {
+        margin-bottom: 0;
+    }
 }
 
