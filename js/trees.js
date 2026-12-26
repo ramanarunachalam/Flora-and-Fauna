@@ -384,6 +384,17 @@ function tree_grid_init(type, data) {
 }
 
 function tree_simple_init(data) {
+    for (const row of data['ROW']) {
+        const cols = row['COL'];
+        // Family header rows have no Genus species (col 6) and put text in the leading cols
+        if (cols.length > 6 && cols[6]['V'].trim() === '') {
+            const label = cols.map(c => c['V'].trim()).filter(Boolean).join(' ');
+            if (label) {
+                row['COL'] = [{ V: label, SPAN: cols.length }];
+            }
+        }
+    }
+
     render_template_data('simple-card-info-template', 'CARDINFO', data);
 }
 

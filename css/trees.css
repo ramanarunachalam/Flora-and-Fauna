@@ -123,6 +123,33 @@ a:not([class*="btn"]):hover {
     box-shadow: 4px 4px 14px var(--trees-shadow-color); 
 }
 
+/* Fix black rectangular gap at the end of short/family rows in Categories -> Alphabetical */
+#SECTION table.table {
+    background-color: var(--bs-table-bg, var(--trees-table-bg));
+}
+
+#SECTION table.table tbody tr {
+    background-color: var(--bs-table-bg, var(--trees-table-bg));
+}
+
+#SECTION table.table td,
+#SECTION table.table th {
+    white-space: nowrap;
+}
+
+/* Collapse empty leading indent columns in Categories -> Alphabetical */
+#SECTION table.table th:nth-child(-n+3):empty,
+#SECTION table.table td:nth-child(-n+3):empty {
+    width: 6px;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+/* Keep family number and family name on the same line */
+#SECTION table.table td[colspan] > * {
+    display: inline;
+}
+
 /* Selected tree: neutral white/dark double halo + gentle scale pulse (preserves flower colors) */
 .SELECTED_TREE_ICON {
     filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px #fff);
@@ -413,6 +440,23 @@ td.keycol:hover {
     #AREA_CAROUSEL .swiper-wrapper {
         margin-left: 36px !important;
         margin-right: 36px !important;
+    }
+
+    /* Make A-Z collection pagination horizontally scrollable on mobile */
+    #top-page,
+    #bottom-page {
+        max-width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        justify-content: flex-start !important; /* overrides Bootstrap's justify-content-center so 'A' isn't clipped off the left */
+        padding: 0.35rem 0;
+    }
+
+    #top-page .pagination,
+    #bottom-page .pagination {
+        flex-wrap: nowrap;
+        margin-bottom: 0;
     }
 
     /* Compact Back-to-Top button */

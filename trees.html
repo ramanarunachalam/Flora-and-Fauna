@@ -464,13 +464,13 @@
   </script>
 
   <script type="text/html" id="simple-card-info-template">
-          {{#ROW}}
-          <tr>
-           {{#COL}}
-           <td>{{{V}}}</td>
-           {{/COL}}
-          </tr>
-          {{/ROW}}
+      {{#ROW}}
+      <tr>
+       {{#COL}}
+           <td{{#SPAN}} colspan="{{SPAN}}"{{/SPAN}}>{{{V}}}</td>
+       {{/COL}}
+      </tr>
+      {{/ROW}}
   </script>
 
   <script type="text/html" id="map-nav-template">
